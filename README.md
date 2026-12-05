@@ -111,20 +111,26 @@ python3 -m pytest
 
 ## 10. Initial Results (validation set)
 
-No-skill PR-AUC (validation prevalence): TODO
+No-skill PR-AUC (validation prevalence): 0.089
 
 | Model | Threshold | PR-AUC | Recall at target precision | F2 | ROC-AUC | Precision | Recall | Accuracy | Cost |
 |---|---|---|---|---|---|---|---|---|---|
-| B0 | | | | | | | | | |
-| B1 | | | | | | | | | |
-| B2 | | | | | | | | | |
-| Always alert | | | | | | | | | |
+| B0 | — | 0.089 | 0.000 | 0.000 | 0.500 | 0.000 | 0.000 | 0.911 | 13395 |
+| B1 | 31.23 | 0.259 | 0.700 | 0.315 | 0.673 | 0.276 | 0.326 | 0.864 | 11317 |
+| B2 | 0.790 | 0.261 | 0.876 | 0.393 | 0.739 | 0.301 | 0.426 | 0.861 | 10340 |
+| Always alert | — | 0.089 | 0.000 | 0.328 | 0.500 | 0.089 | 1.000 | 0.089 | 27401 |
 
 *Metrics computed at a threshold selected on the validation set are optimistic.*
 
-**Sensitivity to the cost ratio:** TODO
+**Sensitivity to the cost ratio:**
 
-**Interpretation:** TODO
+| Ratio (FN:FP) | B1 threshold | B1 cost | B2 threshold | B2 cost |
+|---|---|---|---|---|
+| 3:1 | 47.30 | 7093 | 0.896 | 7188 |
+| 5:1 | 31.23 | 11317 | 0.790 | 10340 |
+| 10:1 | 24.52 | 18500 | 0.657 | 17543 |
+
+**Interpretation:** Accuracy is a trap here: B0 never alerts, scores 91%, and still misses every drawdown. So we look at PR-AUC and cost instead. Both B1 and B2 beat the no-skill level (0.089), so there is real signal. B2 is our best baseline: it catches more drawdowns at the target precision (0.88 vs 0.70) and has the lowest cost. In short, the VIX tells us *when* the market is nervous, but the stock-level features tell us *which* stocks actually drop. One caveat: these numbers are optimistic, since the threshold was tuned on the validation set. The real test comes later, on the test set.
 
 ## 11. Limitations
 
