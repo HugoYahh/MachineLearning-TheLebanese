@@ -44,7 +44,7 @@ python3 -m pytest
 
 - **Snapshot date:** 2026-11-27
 - **Download period:** 2009-01-01 to 2025-12-31. 2009 is only a warm-up year for the 252-day window; modelling starts in 2010.
-- **Stock universe and selection criteria:** 40 US large caps covering the 11 GICS sectors (2 to 4 stocks per sector), each with a complete daily history since 2009. The list was fixed in `config.py` before any model was run.
+- **Stock universe and selection criteria:** 40 US large caps covering the 11 GICS sectors (3 to 4 stocks per sector), each with a complete daily history since 2009. The list was fixed in `config.py` before any model was run.
 - **Final size:** 160,760 labelled rows (40 tickers × 4,019 trading days, from 2010-01-04 to 2025-12-23), with 10 features plus date, ticker, sector, close and the target.
 
 ## 4. Data Cleaning
