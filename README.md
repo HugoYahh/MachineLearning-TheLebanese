@@ -14,6 +14,7 @@ Machine Learning Project, ESILV A4 Financial Engineering, 2026-2027.
 Python version: 3.14.8
 
 ```bash
+pip install -r requirements.txt
 python3 -m src.data_cleaning
 python3 -m src.features
 python3 -m src.run_results
@@ -42,9 +43,9 @@ python3 -m pytest
 | FRED `T10Y2Y` | 10Y minus 2Y Treasury spread |
 
 - **Snapshot date:** 2026-11-27
-- **Download period:** TODO
-- **Stock universe and selection criteria:** TODO
-- **Final size (rows, columns, tickers):** TODO
+- **Download period:** 2009-01-01 to 2025-12-31. 2009 is only a warm-up year for the 252-day window; modelling starts in 2010.
+- **Stock universe and selection criteria:** 40 US large caps covering the 11 GICS sectors (3 to 4 stocks per sector), each with a complete daily history since 2009. The list was fixed in `config.py` before any model was run.
+- **Final size:** 160,760 labelled rows (40 tickers × 4,019 trading days, from 2010-01-04 to 2025-12-23), with 10 features plus date, ticker, sector, close and the target.
 
 ## 4. Data Cleaning
 
@@ -94,16 +95,16 @@ Run `python3 -m src.eda` after generating `data/processed/features.csv` to repro
 - **Prevalence shift:** The positive rate rises from 5.90% on train to 8.9% on validation. The validation window (2019–2021) includes 2020, the COVID crash, which mechanically increased the number of drawdowns.
 - **Embargo:** The last 5 trading dates of the train and validation sets are removed, because their labels use prices from the next period.
 - **Walk-forward folds:** 4 expanding-window folds inside the training set, each validated on one year (2015 to 2018), with a 5-trading-day embargo.
-- **Preprocessing fitted on training data only:** TODO
-- **Leakage tests:** TODO
+- **Preprocessing fitted on training data only:** The clean dataset is neither scaled nor winsorized. For B2, median imputation and standardisation sit inside a scikit-learn `Pipeline`, fitted on the training set only and then applied to the validation set. No feature has missing values, so the imputer is only a safeguard.
+- **Leakage tests:** `tests/test_leakage.py` (8 tests, run with `python3 -m pytest`) checks that: features at date t do not change when future rows are removed; rolling windows do not mix stocks; the target, close, date and ticker are never model features; FRED gaps are filled with the previous value only; the label uses exactly days t+1 to t+5; rows without 5 future days are removed instead of being set to 0; train, validation, test and every walk-forward fold are separated by at least 5 trading days. These tests cover these cases only: they do not prove that no other leakage exists.
 
 ## 8. Baselines
 
 | Model | Description | Features | Why this baseline |
 |---|---|---|---|
-| B0 | TODO | | |
-| B1 | TODO | | |
-| B2 | TODO | | |
+| B0 | Always predicts "no drawdown" | None | Shows why accuracy is misleading on imbalanced data |
+| B1 | Alert when the VIX is above a threshold chosen on the validation set (5:1 cost rule) | `vix` | Simple market-stress rule a practitioner could use without ML |
+| B2 | Logistic regression with `class_weight="balanced"`, median imputation and scaling in a `Pipeline` | All 10 features | Simplest learned model; the reference for the week 3 models |
 
 ## 9. Evaluation Protocol
 
@@ -137,7 +138,13 @@ No-skill PR-AUC (validation prevalence): 0.089
 
 ## 11. Limitations
 
-- TODO
+- **Survivorship bias:** the 40 stocks are today's large caps. Companies that collapsed or were delisted since 2010 are excluded, which can understate the frequency of drawdowns and overstate performance.
+- **Prevalence shift:** the validation period includes the 2020 COVID crash (8.9% positives vs 5.90% on train), so validation results may not reflect calmer years.
+- **Cost assumption:** the 5:1 ratio between a missed drawdown and a false alarm is a modelling choice, not an estimate. The 3:1 and 10:1 sensitivity analysis shows how the thresholds move.
+- **Optimistic validation scores:** thresholds are chosen on the validation set, so metrics at those thresholds are optimistic. Only the test set, used once, gives an unbiased estimate.
+- **Overlapping labels:** consecutive days of the same stock share most of their 5-day future window, and the 40 stocks move together on the same day. Observations are not independent, which matters for confidence intervals.
+- **Data timing:** FRED values dated t are assumed to be known at day t. Some series are published with a delay, so this may be slightly optimistic.
+- **Scope:** 40 US large caps only; results may not transfer to small caps or other markets.
 
 ## 12. Changes Since Kick-off
 
@@ -146,7 +153,18 @@ No-skill PR-AUC (validation prevalence): 0.089
 | B1 threshold | Chosen on the training set | Chosen on the validation set | Same selection rule as B2 |
 | Cost ratio | Cost-aware threshold, no ratio given | 5:1 (3:1 and 10:1 as sensitivity) | Make the decision rule explicit |
 | Target precision | Recall at fixed precision, no value given | Twice the training prevalence | Set the rule before seeing model results |
+| Target definition | Not written | y = 1 if the lowest close from t+1 to t+5 is at most (1 - X) × close(t) | Required in the dataset description |
+| Threshold X | Calibrated during EDA, period not specified | Chosen on the training set only (X = 5%) | Avoid using validation or test data to define the target |
+| Features | Not listed | The 10 features of §5 | Reproducibility |
+| Embargo | Not mentioned | 5 trading days removed at the end of train and validation, and inside each fold | Labels look 5 days ahead, so they would leak into the next period |
+| Training folds | "Training folds", construction not specified | 4 expanding walk-forward folds, one validation year each (2015 to 2018) | Respect time order |
+| Warm-up | Not mentioned | Download starts in 2009, modelling in 2010 | Fill the 252-day window |
+| Schedule | Download, EDA and choice of X in week 1 | Done in week 2 | Data pipeline had to be built first |
 
 ## 13. Next Steps
 
-- TODO
+- Compare imbalance strategies (class weights, undersampling, SMOTE), applied inside the training folds only.
+- Train L1-logistic regression, Random Forest and Gradient Boosting, with feature selection (Lab 4 methods) and tuning on the walk-forward folds.
+- Add a model outside the course scope (LSTM, Fischer and Krauss, 2018) and an ensemble of the best models.
+- Error analysis by market regime, year, sector and stock; bootstrap confidence intervals by date.
+- Final evaluation on the test set, used once.
