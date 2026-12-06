@@ -1,0 +1,5 @@
+model,fold_year,stopping_year,learning_rate,max_depth,selected_iterations,fit_pr_auc,fold_pr_auc
+hist_gradient_boosting_early_stop,2015,2014,0.05,3,84,0.29112516413499634,0.20318161843058447
+hist_gradient_boosting_early_stop,2016,2015,0.05,3,80,0.26605852033645255,0.15456202775953354
+hist_gradient_boosting_early_stop,2017,2016,0.05,3,48,0.2270902074160563,0.07641601624838251
+hist_gradient_boosting_early_stop,2018,2017,0.05,3,30,0.2109088965715274,0.16455005170374257

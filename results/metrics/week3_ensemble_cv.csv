@@ -1,0 +1,2 @@
+model,fold_pr_auc,cv_pr_auc_mean,cv_pr_auc_std,fit_pr_auc_mean,pr_auc_gap
+soft_voting_l1_rf,"[0.1939, 0.2, 0.0829, 0.1607]",0.1593566294899467,0.04660941546476668,0.2376364394328853,0.0782798099429386

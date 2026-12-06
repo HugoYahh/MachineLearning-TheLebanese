@@ -166,3 +166,30 @@ No-skill PR-AUC (validation prevalence): 0.089
 - Add a model outside the course scope (LSTM, Fischer and Krauss, 2018) and an ensemble of the best models.
 - Error analysis by market regime, year, sector and stock; bootstrap confidence intervals by date.
 - Final evaluation on the test set, used once.
+
+## 14. Week 3 Experiments
+
+### Model tuning and ensemble
+
+Hyperparameters were selected using mean PR-AUC over four expanding-window
+folds within the 2010–2018 training period. We tested 21 fixed configurations,
+a chronological early-stopping variant for HistGradientBoosting, and an
+equal-weight soft-voting ensemble of logistic L1 and Random Forest.
+
+```bash
+python3 -m src.tune_models
+python3 -m src.tune_boosting_early_stop
+python3 -m src.tune_ensemble
+python3 -m src.compare_finalists
+```
+
+The ensemble achieved the highest mean fold PR-AUC (0.1594), followed by
+Random Forest (0.1560). On the 2019–2021 validation set, logistic L1 was the
+strongest new model and performed almost identically to B2: PR-AUC of
+0.2609 versus 0.2610 and cost of 10,339 versus 10,340. The ensemble's
+fold advantage did not carry over to validation, where its PR-AUC was 0.2172.
+
+The full validation comparison is in
+[`results/metrics/week3_finalist_results.csv`](results/metrics/week3_finalist_results.csv).
+Alert thresholds were selected on validation by minimising `5 × FN + FP`.
+The 2022–2025 test set remains reserved for week 4.
