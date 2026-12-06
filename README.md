@@ -14,9 +14,9 @@ Machine Learning Project, ESILV A4 Financial Engineering, 2026-2027.
 Python version: 3.14.8
 
 ```bash
-pip install -r requirements.txt
 python3 -m src.data_cleaning
 python3 -m src.features
+python3 -m src.run_results
 python3 -m pytest
 ```
 
@@ -85,10 +85,11 @@ python3 -m pytest
 
 | Set | Period | Rows | Positive rate | Role |
 |---|---|---|---|---|
-| Train | 2010-01-04 to 2018-12-21 | 90,360 | TODO | Fit models |
-| Validation | 2019-01-02 to 2021-12-23 | 30,080 | TODO | Tuning and threshold choice |
+| Train | 2010-01-04 to 2018-12-21 | 90,360 | 5.90% | Fit models |
+| Validation | 2019-01-02 to 2021-12-23 | 30,080 | 8.9% | Tuning and threshold choice |
 | Test | 2022-01-03 to 2025-12-23 | 39,920 | not reported yet | Final evaluation, used once |
 
+- **Prevalence shift:** The positive rate rises from 5.90% on train to 8.9% on validation. The validation window (2019–2021) includes 2020, the COVID crash, which mechanically increased the number of drawdowns.
 - **Embargo:** The last 5 trading dates of the train and validation sets are removed, because their labels use prices from the next period.
 - **Walk-forward folds:** 4 expanding-window folds inside the training set, each validated on one year (2015 to 2018), with a 5-trading-day embargo.
 - **Preprocessing fitted on training data only:** TODO
@@ -130,7 +131,7 @@ No-skill PR-AUC (validation prevalence): 0.089
 | 5:1 | 31.23 | 11317 | 0.790 | 10340 |
 | 10:1 | 24.52 | 18500 | 0.657 | 17543 |
 
-**Interpretation:** Accuracy is a trap here: B0 never alerts, scores 91%, and still misses every drawdown. So we look at PR-AUC and cost instead. Both B1 and B2 beat the no-skill level (0.089), so there is real signal. B2 is our best baseline: it catches more drawdowns at the target precision (0.88 vs 0.70) and has the lowest cost. In short, the VIX tells us *when* the market is nervous, but the stock-level features tell us *which* stocks actually drop. One caveat: these numbers are optimistic, since the threshold was tuned on the validation set. The real test comes later, on the test set.
+**Interpretation:** Accuracy is a trap here: B0 never alerts, scores 91%, and still misses every drawdown. So we look at PR-AUC and cost instead. Both B1 and B2 beat the no-skill level (0.089), so there is real signal. On PR-AUC, the primary metric, B1 and B2 are essentially tied (0.259 vs 0.261). B2 only pulls ahead on cost (10340 vs 11317) and on recall at the target precision, reaching 0.88 against B1's 0.70 — but that target precision is only 11.8% (twice the 5.90% training prevalence), so this recall is measured at a deliberately low precision bar. These numbers are also optimistic, since the threshold was tuned on the validation set. The real test comes later, on the test set.
 
 ## 11. Limitations
 
