@@ -1,0 +1,8 @@
+## Prompt 1 (Hugo): data download, function by function
+
+- **Context:** start of the data module (`src/data_download.py`), after the target, features and split rules were fixed.
+- **Prompt (verbatim, in French):** "Ok je commence ma phase 1, fonction par fonction, donne la structure vide, et explique ce que la fonction doit faire, et moi je code"
+- **Translation:** "OK, I'm starting my phase 1, function by function. Give me the empty structure, explain what each function must do, and I'll write the code."
+- **Why this framing:** we asked for an empty function signature and a specification only, so that the implementation stays ours and we understand every line for the oral defence.
+- **Constraints set in the specification we received, checked against the `yfinance` documentation:** long format with one row per (date, ticker); `auto_adjust=True` passed explicitly because its default changed across `yfinance` versions; `end` date excluded by `yfinance`, so `2026-01-01` to include 2025-12-31; raise an error naming any ticker with no data; FRED data saved as a dated, frozen copy in `data/raw/`.
+- **What we checked:** wrote `download_fred` ourselves, then checked that the output had 3 columns, the expected dates and no duplicates; the full download returned 4,276 trading days for each of the 40 tickers, from 2009-01-02 to 2025-12-31.
