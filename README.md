@@ -74,6 +74,8 @@ python3 -m pytest
 
 ## 6. Exploratory Data Analysis (training set only)
 
+Run `python3 -m src.eda` after generating `data/processed/features.csv` to reproduce the statistics below.
+
 - **Class distribution for each candidate X:** On the training set, a 5% threshold yielded 5,332 positive observations out of 90,360 (5.90%), compared with 2,165 (2.40%) at 7%.
 - **Prevalence over time and across tickers:** In 2017, the year with the fewest positives, the 5% threshold yielded 220 positives compared with 57 at 7%. For Coca-Cola (KO), the counts were 36 and 4, respectively.
 - **Missing values:** None of the ten features had missing values in the 90,360 training observations.
