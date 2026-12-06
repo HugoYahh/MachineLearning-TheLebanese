@@ -11,3 +11,10 @@
 - **Problem:** the two definitions give different values, so the feature was not reproducible from the specification alone.
 - **How it was caught:** while mapping each feature to the raw columns needed to compute it, before writing `features.py`.
 - **Fix:** defined as close(t) / highest close over the last 252 days (t included) - 1, in `features.py` and README §5.
+
+## Flaw 3 (Mathis): checking the remote branch before switching to local main
+
+- **AI output:** The assistant recommended running `git switch main` after comparing my EDA branch with `origin/main`.
+- **Problem:** `git switch main` checks out the local `main` branch. Its version of `src/config.py` differed from the one on my EDA branch, where I had an uncommitted edit.
+- **How it was caught:** Git refused to switch because the checkout would have overwritten my local edit.
+- **Fix:** I stashed only `src/config.py`, switched to `main`, and ran `git pull --ff-only origin main`. I checked the result with `git status -sb`.

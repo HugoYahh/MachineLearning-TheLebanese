@@ -6,3 +6,10 @@
 - **Why this framing:** we asked for an empty function signature and a specification only, so that the implementation stays ours and we understand every line for the oral defence.
 - **Constraints set in the specification we received, checked against the `yfinance` documentation:** long format with one row per (date, ticker); `auto_adjust=True` passed explicitly because its default changed across `yfinance` versions; `end` date excluded by `yfinance`, so `2026-01-01` to include 2025-12-31; raise an error naming any ticker with no data; FRED data saved as a dated, frozen copy in `data/raw/`.
 - **What we checked:** wrote `download_fred` ourselves, then checked that the output had 3 columns, the expected dates and no duplicates; the full download returned 4,276 trading days for each of the 40 tickers, from 2009-01-02 to 2025-12-31.
+
+## Prompt 2 (Mathis): checking the local Git branches before Phase 4
+
+- **Context:** Before starting Phase 4, I wanted to check that my local repository was up to date with GitHub.
+- **Prompt:** "First, give me the commands to check that everything is up to date."
+- **Why this framing:** I wanted commands I could run myself and use to understand the state of each branch before continuing.
+- **What I checked:** After fetching from GitHub, I ran `git status -sb` and `git branch -vv`. My `mathis/phase-2-eda` branch matched its remote branch, while my local `main` was five commits behind `origin/main`. After updating `main`, I checked that `git status -sb` showed no `ahead` or `behind` count.
