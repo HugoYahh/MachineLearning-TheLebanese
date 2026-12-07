@@ -1,0 +1,5 @@
+model,fold_validation_year,parameters,train_pr_auc,fold_validation_pr_auc,fold_positive_rate
+logistic_l1,2015,"C=1.0; class_weight=balanced",0.1801,0.1746,0.0701
+random_forest,2015,"n_estimators=100; max_depth=8; min_samples_leaf=20; max_features=sqrt; class_weight=balanced",0.4106,0.1234,0.0701
+hist_gradient_boosting,2015,"learning_rate=0.05; max_depth=3; max_iter=100; class_weight=balanced",0.2958,0.2000,0.0701
+hist_gradient_boosting_early_stop,2015,"learning_rate=0.05; max_depth=3; max_iter=200; patience=10; stopping_year=2014; iterations_run=94; selected_iterations=84; class_weight=balanced",0.2911,0.2032,0.0701
