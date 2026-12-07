@@ -219,3 +219,42 @@ The best finalist on the walk-forward folds is the soft-voting ensemble (L1 logi
 - **Error mechanism.** False alarms occur at a high but falling VIX (mean 31.8) with the price already far below its 252-day high — stress already priced in. Missed drawdowns occur at a normal, rising VIX (mean 20.6) near recent highs — drawdowns that start from calm. The model therefore tracks the VIX level more than it anticipates turning points.
 
 Overall, the ensemble does not clearly beat B2 (0.261) on validation and its bootstrap interval overlaps the baselines. The complexity learned on the calm 2015–2018 folds does not transfer to a COVID-heavy validation — a point to weigh before the single test-set evaluation in week 4.
+
+### Feature selection (Lab 4) and feature groups
+
+All selection steps sit inside the pipeline, so on each walk-forward fold the features are chosen with the fitting rows only. Model: the B2 logistic regression.
+
+```bash
+python3 -m src.feature_selection
+python3 -m src.imbalance_forest
+```
+
+| Method | Setting | Features kept (fitted on full train) | Mean fold PR-AUC |
+|---|---|---|---|
+| None | all 10 features | 10 | 0.1500 |
+| Filter (mutual information) | k = 3 / 5 / 7 | 3 / 5 / 7 | 0.1492 / 0.1465 / 0.1488 |
+| Wrapper (RFE) | k = 3 / 5 / 7 | 3 / 5 / 7 | 0.1463 / 0.1501 / 0.1501 |
+| Embedded (L1) | C = 0.0003 / 0.001 / 0.003 | 3 / 8 / 9 | 0.1459 / 0.1499 / 0.1496 |
+
+No method improves on the full feature set: all scores lie within 0.005 of it, while the fold-to-fold standard deviation is about 0.047. We keep the 10 features. Every selection keeps at least one Parkinson volatility, and permutation importance on the fold validation years confirms that `park_vol_22d` carries most of the signal (mean PR-AUC drop 0.050, next `park_vol_5d` at 0.010).
+
+**Market vs stock features.**
+
+| Features | Mean fold PR-AUC (2015-2018) | Validation PR-AUC (2019-2021) | Validation cost |
+|---|---|---|---|
+| All 10 | 0.150 | 0.261 | 10340 |
+| Market only (VIX, VIX change, T10Y2Y) | 0.076 | 0.260 | 11209 |
+| Stock only (7 features) | 0.149 | 0.246 | 10533 |
+
+In the calm 2015-2018 folds, market features alone are close to no skill and stock features carry the signal. In the 2019-2021 validation, which includes the COVID crash, market features alone almost match the full model. Stock-level volatility is useful in every regime; the VIX mainly helps in market-wide stress.
+
+**Imbalance strategies on the Random Forest** (best tuned configuration: depth 6, 80 samples per leaf, `sqrt` features).
+
+| Strategy | Mean fold PR-AUC | Fit PR-AUC | Validation PR-AUC | Cost | Brier |
+|---|---|---|---|---|---|
+| None | 0.142 | 0.287 | 0.179 | 12574 | 0.078 |
+| Class weights | 0.157 | 0.288 | 0.176 | 12577 | 0.264 |
+| Undersampling | 0.139 | 0.246 | 0.214 | 11619 | 0.274 |
+| SMOTE | 0.141 | 0.280 | 0.153 | 12918 | 0.261 |
+
+Unlike the logistic regression, class weights help the Random Forest on the folds, and in all four folds (paired comparison with no correction). Whatever the strategy, the Random Forest stays below the logistic regression on validation (0.261), and all corrections degrade calibration.
