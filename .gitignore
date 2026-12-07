@@ -1,0 +1,3 @@
+.venv-lstm/
+__pycache__/
+*.pyc

@@ -169,8 +169,15 @@ No-skill PR-AUC (validation prevalence): 0.089
 - Error analysis by market regime, year, sector and stock; bootstrap confidence intervals by date.
 - Final evaluation on the test set, used once.
 
-## 14. Week 3 Experiments
+## 14. Experiments (week 3)
 
+**Reproducing.** The out-of-course model uses TensorFlow, which has no build for Python 3.14/3.15, so it was run in a separate Python 3.12 virtual environment (`matplotlib` is also required for the figures). From that environment:
+
+```
+pip install tensorflow pandas numpy scikit-learn matplotlib
+python -m src.lstm_model        # trains the LSTM, writes results/metrics/week3_lstm_results.csv
+python -m src.error_analysis    # error analysis, writes results/figures/ and error_feature_profile.csv
+```
 ### Model tuning and ensemble
 
 Hyperparameters were selected using mean PR-AUC over four expanding-window
@@ -195,3 +202,20 @@ The full validation comparison is in
 [`results/metrics/week3_finalist_results.csv`](results/metrics/week3_finalist_results.csv).
 Alert thresholds were selected on validation by minimising `5 × FN + FP`.
 The 2022–2025 test set remains reserved for week 4.
+
+### Out-of-course model: LSTM (Fischer and Krauss, 2018)
+
+Our out-of-course model is a Long Short-Term Memory (LSTM) network, following Fischer and Krauss (2018), who apply LSTMs to daily S&P 500 data to predict short-term stock movements — the same setting as ours. An LSTM reads a stock's recent days as an ordered sequence and carries a hidden state through gates that decide which past information to keep or drop, so it can model how a drawdown builds up over time instead of treating each day independently. We feed each stock a window of its last 20 trading days, built stock by stock and ending at day t, with the scaler fitted on the training set only, so no future information enters the sequence. The network is wrapped in a scikit-learn estimator so it runs through the shared protocol (clone, fit, predict_proba) exactly like the other models.
+
+**Results.** On the 4 walk-forward folds the LSTM reaches a mean PR-AUC of 0.135 (std 0.042); on the validation set, 0.142 (cost 12 824, Brier 0.248). It beats the no-skill level (0.089) but stays well below B1 (0.259) and B2 (0.261), and below the tree finalists. The gap between the fitting-set PR-AUC (0.393) and the fold PR-AUC (0.135) shows the network overfits: with only ~5 300 positives over 40 stocks, a 20-day window and no heavy tuning, the sequence structure adds little over the VIX-driven signal the simpler models already capture. Consistent with Fischer and Krauss, who note the LSTM edge is fragile and shrinks after costs, we report it as an honest negative result rather than a winning model.
+
+### Error analysis (validation set, best model)
+
+The best finalist on the walk-forward folds is the soft-voting ensemble (L1 logistic + random forest). On validation it reaches a PR-AUC of 0.217 (bootstrap mean 0.219, 95% CI [0.181, 0.261], resampling trading **dates** rather than rows, because the 40 stocks of one day are correlated). Four patterns stand out:
+
+- **By year.** Raw PR-AUC is highest in 2020 (0.278), but only because 2020 has the most drawdowns (prevalence 0.166). Measured against each year's own no-skill level (its prevalence), the lift is similar across years and in fact lowest in 2020: ×1.9 in 2019 (0.084 / 0.043), ×1.7 in 2020 (0.278 / 0.166), ×2.2 in 2021 (0.126 / 0.057). The model is not more skilful in the crisis year; it simply has more positives to find.
+- **By regime.** The same correction applies: raw PR-AUC is higher on high-VIX days (0.253) than calm days (0.117), but agitated days carry twice the base rate (prevalence 0.122 vs 0.056). The lift over each regime's no-skill level is almost identical (≈×2.1 either way), so the apparent stress advantage is a prevalence effect, not extra skill. At the single cost-chosen threshold the model does alert far less in calm markets, missing 732 of 842 drawdowns there.
+- **By sector and stock — it over-alerts on volatile names.** Energy and Materials produce the most false alarms (590 and 645); Freeport (FCX) alone raises 526 false alarms for only 8 missed drawdowns.
+- **Error mechanism.** False alarms occur at a high but falling VIX (mean 31.8) with the price already far below its 252-day high — stress already priced in. Missed drawdowns occur at a normal, rising VIX (mean 20.6) near recent highs — drawdowns that start from calm. The model therefore tracks the VIX level more than it anticipates turning points.
+
+Overall, the ensemble does not clearly beat B2 (0.261) on validation and its bootstrap interval overlaps the baselines. The complexity learned on the calm 2015–2018 folds does not transfer to a COVID-heavy validation — a point to weigh before the single test-set evaluation in week 4.
