@@ -13,3 +13,11 @@
 - **Prompt:** "First, give me the commands to check that everything is up to date."
 - **Why this framing:** I wanted commands I could run myself and use to understand the state of each branch before continuing.
 - **What I checked:** After fetching from GitHub, I ran `git status -sb` and `git branch -vv`. My `mathis/phase-2-eda` branch matched its remote branch, while my local `main` was five commits behind `origin/main`. After updating `main`, I checked that `git status -sb` showed no `ahead` or `behind` count.
+
+## Prompt 3 (Chloé): out-of-course LSTM wired into the shared protocol
+
+- **Context:** week 3, after the shared `src/experiments.py` runner was merged; the out-of-course model (an LSTM) had to be evaluated exactly like the other models.
+- **Prompt (verbatim, in French):** "donne le code de la partie A", after asking for an LSTM that plugs cleanly into `experiments.py` without leakage.
+- **Translation:** "give me the code for part A" (the out-of-course model).
+- **Why this framing:** I wanted the LSTM to reuse the team's `cross_validate` and `evaluate_finalist` functions, so its PR-AUC is comparable to the baselines and finalists on the same folds and the same validation threshold rule.
+- **What I checked:** before writing the model, the AI read `experiments.py`, `evaluation.py`, `split.py`, `config.py` and `models.py` to match their signatures (an estimator with `fit`/`predict_proba` that `clone()` can copy). I checked that `python -m src.lstm_model` runs end to end, that the results file has the same columns as the other models, and that the LSTM beats the no-skill PR-AUC (0.089) but not the baselines — a result I kept rather than tuning it on the validation set.

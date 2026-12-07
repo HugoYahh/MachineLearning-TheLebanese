@@ -18,3 +18,10 @@
 - **Problem:** `git switch main` checks out the local `main` branch. Its version of `src/config.py` differed from the one on my EDA branch, where I had an uncommitted edit.
 - **How it was caught:** Git refused to switch because the checkout would have overwritten my local edit.
 - **Fix:** I stashed only `src/config.py`, switched to `main`, and ran `git pull --ff-only origin main`. I checked the result with `git status -sb`.
+
+## Flaw 4 (Chloé): leakage risk when wrapping the LSTM in the shared protocol
+
+- **AI output:** the shared `cross_validate` in `experiments.py` passes a model only the feature columns and calls it per row. A naive LSTM built from those rows alone would order the data arbitrarily, mix different stocks in one sequence, and — if the scaler were fitted on all rows — use validation statistics at fit time.
+- **Problem:** each of these is leakage: sequences could span the fold boundary or cross stocks, and a scaler fitted on all data leaks validation information into training. The kick-off had warned that LSTM sequences leak easily.
+- **How it was caught:** checking the LSTM against `experiments.py`'s real interface and the kick-off's warning before trusting the first PR-AUC.
+- **Fix:** the LSTM is wrapped in a scikit-learn estimator that also receives `ticker` and `date`; windows are built stock by stock, ordered by date and ending at day t; the scaler is fitted on the fitting rows only; the weights are trained only on fitting-period windows, the earlier history serving only as look-back at predict time. The gap between fitting-set and fold PR-AUC (0.393 vs 0.135) is reported as overfitting, not hidden.
