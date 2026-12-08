@@ -1,3 +1,7 @@
-.venv-lstm/
 __pycache__/
 *.pyc
+.DS_Store
+.ipynb_checkpoints/
+.venv-lstm/
+data/processed/*
+!data/processed/.gitkeep

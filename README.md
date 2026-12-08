@@ -258,3 +258,13 @@ In the calm 2015-2018 folds, market features alone are close to no skill and sto
 | SMOTE | 0.141 | 0.280 | 0.153 | 12918 | 0.261 |
 
 Unlike the logistic regression, class weights help the Random Forest on the folds, and in all four folds (paired comparison with no correction). Whatever the strategy, the Random Forest stays below the logistic regression on validation (0.261), and all corrections degrade calibration.
+
+
+## 15. Final Model (frozen before the test set)
+
+This section was committed **before** the test set was used, so the choice cannot depend on test results.
+
+- **Final model:** L1-penalised logistic regression (`C = 0.1`, `class_weight="balanced"`, median imputation and scaling in a `Pipeline`), fitted on the training set (2010-2018) only.
+- **Why this model:** on validation it has the best PR-AUC (0.261) and the lowest cost (10,339) of all finalists. The soft-voting ensemble had a slightly higher mean fold PR-AUC (0.159 vs 0.150), but the gap is much smaller than the fold-to-fold standard deviation (about 0.047) and it did not carry over to validation (0.217). The tree models overfit more (train-fold PR-AUC gap of about 0.13 vs 0.03). At `C = 0.1` the L1 penalty sets no coefficient to zero, so the final model is almost identical to B2.
+- **Decision threshold:** chosen on validation with the 5:1 cost rule (0.789), applied unchanged to the test set. B1 and B2 keep their validation thresholds too.
+- **Test protocol:** `python3 -m src.test_evaluation`, run once. It reports B0, B1, B2 and the final model, 95% bootstrap intervals resampling whole trading dates (1,000 draws), the paired differences between the final model and B1/B2, and PR-AUC per year next to each year's prevalence. Nothing is refitted or re-tuned after the test results.
