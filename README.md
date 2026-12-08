@@ -258,3 +258,54 @@ In the calm 2015-2018 folds, market features alone are close to no skill and sto
 | SMOTE | 0.141 | 0.280 | 0.153 | 12918 | 0.261 |
 
 Unlike the logistic regression, class weights help the Random Forest on the folds, and in all four folds (paired comparison with no correction). Whatever the strategy, the Random Forest stays below the logistic regression on validation (0.261), and all corrections degrade calibration.
+
+
+## 15. Final Model (frozen before the test set)
+
+This section was committed **before** the test set was used, so the choice cannot depend on test results.
+
+- **Final model:** L1-penalised logistic regression (`C = 0.1`, `class_weight="balanced"`, median imputation and scaling in a `Pipeline`), fitted on the training set (2010-2018) only.
+- **Why this model:** on validation it has the best PR-AUC (0.261) and the lowest cost (10,339) of all finalists. The soft-voting ensemble had a slightly higher mean fold PR-AUC (0.159 vs 0.150), but the gap is much smaller than the fold-to-fold standard deviation (about 0.047) and it did not carry over to validation (0.217). The tree models overfit more (train-fold PR-AUC gap of about 0.13 vs 0.03). At `C = 0.1` the L1 penalty sets no coefficient to zero, so the final model is almost identical to B2.
+- **Decision threshold:** chosen on validation with the 5:1 cost rule (0.789), applied unchanged to the test set. B1 and B2 keep their validation thresholds too.
+- **Test protocol:** `python3 -m src.test_evaluation`, run once. It reports B0, B1, B2 and the final model, 95% bootstrap intervals resampling whole trading dates (1,000 draws), the paired differences between the final model and B1/B2, and PR-AUC per year next to each year's prevalence. Nothing is refitted or re-tuned after the test results.
+
+
+## 16. Test Results (2022-2025, used once)
+
+Run once with `python3 -m src.test_evaluation`, after the final model and all thresholds were frozen (§15). Test prevalence: 8.82% (no-skill PR-AUC).
+
+| Model | Threshold (from validation) | PR-AUC | Precision | Recall | F2 | Cost (5·FN + FP) |
+|---|---|---|---|---|---|---|
+| B0 (never alert) | none | 0.088 | 0.000 | 0.000 | 0.000 | **17,610** |
+| Always alert | none | 0.088 | 0.088 | 1.000 | 0.326 | 36,398 |
+| B1 (VIX rule) | 31.23 | 0.119 | 0.099 | 0.043 | 0.048 | 18,224 |
+| B2 (logistic) | 0.790 | 0.143 | 0.165 | 0.178 | 0.175 | 17,647 |
+| Final (L1 logistic) | 0.789 | 0.143 | 0.165 | 0.179 | 0.176 | 17,649 |
+
+**Bootstrap by date (1,000 draws, 95% intervals).**
+
+| Quantity | Mean | 95% interval |
+|---|---|---|
+| Final PR-AUC | 0.144 | [0.128, 0.159] |
+| B1 PR-AUC | 0.120 | [0.105, 0.137] |
+| Final minus B1, PR-AUC | +0.023 | [+0.016, +0.031] |
+| Final minus B1, cost | -582 | [-1,063, -108] |
+| Final minus B2, PR-AUC | 0.000 | [0.000, 0.000] |
+
+**PR-AUC by year, relative to each year's prevalence (lift).**
+
+| Year | Prevalence | B1 lift | Final lift |
+|---|---|---|---|
+| 2022 | 14.2% | 0.98 | 1.24 |
+| 2023 | 6.8% | 1.16 | 1.58 |
+| 2024 | 5.8% | 0.93 | 1.27 |
+| 2025 | 8.5% | 1.36 | 1.70 |
+
+**Interpretation.**
+
+- **There is real but weak ranking skill.** The final model's PR-AUC (0.143) is above the no-skill level (0.088), and its whole 95% interval stays above it. It beats the VIX rule B1 on PR-AUC and on cost, and both intervals of the difference exclude zero. It is indistinguishable from B2, as expected (§15).
+- **The skill is much lower than on validation.** PR-AUC drops from 0.261 to 0.143, and the lift from about 2 per year on validation to 1.2-1.7 on test. Part of the validation score came from the 2020 crash and from thresholds tuned on the same data; the test set is the unbiased estimate.
+- **At the frozen threshold, the alerts are not worth their cost.** With a 5:1 cost ratio, an alert pays off only if the probability of a drawdown behind it is above 1/(1+5) ≈ 16.7%. The final model's test precision is 16.5%, just below that break-even, so its cost (17,649) is the same as never alerting (17,610). The threshold chosen on the COVID-heavy validation period did not transfer to 2022-2025. We do not re-tune it on the test set.
+- **The VIX alone does not generalise.** B1's lift is about 1 in 2022 and 2024, and its cost is worse than never alerting. Stock-level volatility carries the signal that remains (consistent with §14).
+
+**Conclusion.** Using only information available at day t, the models rank stocks by drawdown risk better than chance and better than a VIX rule, but the signal is weak and the more complex models (Random Forest, Gradient Boosting, ensemble, LSTM) did not beat a regularised logistic regression. Under our cost assumption, the alert rule does not beat doing nothing on 2022-2025.
