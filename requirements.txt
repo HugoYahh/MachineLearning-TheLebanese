@@ -4,3 +4,4 @@ yfinance==1.8.0
 pytest==9.2.0
 scikit-learn==1.9.1
 imbalanced-learn==0.14.2
+matplotlib==3.11.2
