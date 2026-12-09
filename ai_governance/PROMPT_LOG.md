@@ -21,3 +21,11 @@
 - **Translation:** "give me the code for part A" (the out-of-course model).
 - **Why this framing:** I wanted the LSTM to reuse the team's `cross_validate` and `evaluate_finalist` functions, so its PR-AUC is comparable to the baselines and finalists on the same folds and the same validation threshold rule.
 - **What I checked:** before writing the model, the AI read `experiments.py`, `evaluation.py`, `split.py`, `config.py` and `models.py` to match their signatures (an estimator with `fit`/`predict_proba` that `clone()` can copy). I checked that `python -m src.lstm_model` runs end to end, that the results file has the same columns as the other models, and that the LSTM beats the no-skill PR-AUC (0.089) but not the baselines — a result I kept rather than tuning it on the validation set.
+
+## Prompt 4 (Chloé): test-set error analysis with the frozen final model
+
+- **Context:** week 4, after Hugo pushed the test evaluation to `main`; the week-3 validation error analysis had to be redone on the test set with the frozen final model, without re-tuning anything.
+- **Prompt (verbatim, in French):** "donne moi étape par étape quoi faire sur VS Code et tout le code, sachant que la dernière chose que j'ai faite c'est la pull request de ma partie pour la semaine 3"
+- **Translation:** "give me step by step what to do in VS Code and all the code, knowing the last thing I did was the pull request for my part in week 3."
+- **Why this framing:** I wanted the test analysis to reuse my own week-3 helpers (`breakdown`, `bootstrap_pr_auc_by_date`, `save_confusion_matrix`) and the frozen final model (L1 logistic, C = 0.1) with the threshold chosen on validation, so nothing is re-fitted on the test set and I can defend every line at the oral.
+- **What I checked:** that the AI first read `error_analysis.py` and `test_evaluation.py` from the repo before writing; that `python -m src.test_error_analysis` runs end to end; that figures use a `_test` suffix so the validation figures are not overwritten. I verified the output matches README §16 (test PR-AUC 0.143, bootstrap [0.128, 0.159]).
